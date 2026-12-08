@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10131f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CHRONOS">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <title>CHRONOS · Horloge</title>
+  <style>
+    :root{--bg:#10131f;--panel:#1b2030;--fg:#f4f6ff;--muted:#9ba5bd;--accent:#8b7cff;--font:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}
+    *{box-sizing:border-box} body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 50% 12%,color-mix(in srgb,var(--accent) 23%,transparent),transparent 48%),var(--bg);color:var(--fg);font-family:var(--font);display:flex;justify-content:center;padding:env(safe-area-inset-top) 18px env(safe-area-inset-bottom)}
+    .app{width:min(100%,520px);display:flex;flex-direction:column;min-height:100svh;padding:24px 0 30px}
+    header{display:flex;align-items:center;justify-content:space-between}.brand{font-size:13px;letter-spacing:.22em;font-weight:800}.tag{color:var(--muted);font-size:11px;letter-spacing:.12em}
+    main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:22px;padding:24px 0}
+    .date{color:var(--muted);font-size:14px;letter-spacing:.08em;text-transform:capitalize}
+    .digital{font-variant-numeric:tabular-nums;font-size:clamp(64px,17vw,104px);font-weight:650;letter-spacing:-.075em;line-height:1}
+    .seconds{color:var(--accent);font-size:.38em;letter-spacing:-.04em;vertical-align:top;margin-left:5px}
+    .sub{font-size:12px;color:var(--muted);letter-spacing:.2em;text-transform:uppercase}
+    .clock{width:min(68vw,270px);aspect-ratio:1;border:1px solid color-mix(in srgb,var(--fg) 25%,transparent);border-radius:50%;position:relative;box-shadow:0 0 60px color-mix(in srgb,var(--accent) 16%,transparent),inset 0 0 35px #ffffff08}
+    .clock:before{content:"";position:absolute;inset:10px;border:1px solid #ffffff12;border-radius:50%}
+    .tick{position:absolute;left:50%;top:12px;width:2px;height:9px;background:var(--muted);transform-origin:50% 123px}
+    .hand{position:absolute;left:50%;bottom:50%;width:3px;border-radius:5px;background:var(--fg);transform-origin:50% 100%;transform:translateX(-50%) rotate(0deg)}
+    .hour{height:25%;width:5px}.minute{height:36%}.second{height:39%;width:2px;background:var(--accent)}
+    .hub{position:absolute;width:10px;height:10px;background:var(--accent);border-radius:50%;left:50%;top:50%;transform:translate(-50%,-50%)}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+    button,select,input{font:inherit}button{border:1px solid #ffffff20;background:var(--panel);color:var(--fg);border-radius:14px;padding:11px 15px;font-size:13px}
+    button.primary{background:var(--accent);border-color:transparent;color:white;font-weight:700}
+    .settings{background:var(--panel);border:1px solid #ffffff12;border-radius:22px;padding:18px;display:none;gap:15px}
+    .settings.open{display:grid}.settings h2{margin:0;font-size:15px}.field{display:flex;justify-content:space-between;align-items:center;gap:12px;color:var(--muted);font-size:13px}
+    select{background:#10131f;color:var(--fg);border:1px solid #ffffff20;border-radius:10px;padding:9px;max-width:58%}
+    input[type=color]{width:42px;height:34px;border:0;background:transparent;padding:0}
+    .switch{accent-color:var(--accent);width:18px;height:18px}
+    footer{text-align:center;color:var(--muted);font-size:11px;padding-top:20px}
+    .hidden{display:none!important}
+  </style>
+</head>
+<body>
+<div class="app">
+  <header><div class="brand">CHRONOS</div><div class="tag">LE TEMPS, À TON STYLE</div></header>
+  <main>
+    <div class="date" id="date"></div>
+    <div id="digitalView">
+      <div class="digital"><span id="time">00:00</span><span class="seconds" id="seconds">00</span></div>
+      <div class="sub" id="zone">HEURE LOCALE</div>
+    </div>
+    <div class="clock hidden" id="analogView" aria-label="Horloge analogique">
+      <div id="ticks"></div><div class="hand hour" id="hourHand"></div><div class="hand minute" id="minuteHand"></div><div class="hand second" id="secondHand"></div><div class="hub"></div>
+    </div>
+    <div class="actions">
+      <button class="primary" id="toggleView">Horloge analogique</button>
+      <button id="settingsBtn">Personnaliser ⚙</button>
+    </div>
+  </main>
+  <section class="settings" id="settings">
+    <h2>Personnalise ton horloge</h2>
+    <label class="field">Couleur principale <input type="color" id="accent" value="#8b7cff"></label>
+    <label class="field">Arrière-plan
+      <select id="background"><option value="#10131f">Nuit profonde</option><option value="#151b24">Bleu ardoise</option><option value="#211a2b">Prune</option><option value="#f2f3f8">Nuage clair</option><option value="#111111">Noir</option></select>
+    </label>
+    <label class="field">Style d'affichage
+      <select id="font"><option value="Inter,ui-sans-serif,system-ui,-apple-system,sans-serif">Moderne</option><option value="Georgia,serif">Éditorial</option><option value="'Courier New',monospace">Rétro numérique</option>
+      </select>
+    </label>
+    <label class="field">Afficher les secondes <input class="switch" type="checkbox" id="showSeconds" checked></label>
+    <label class="field">Format 24 heures <input class="switch" type="checkbox" id="format24" checked></label>
+    <label class="field">Afficher la date <input class="switch" type="checkbox" id="showDate" checked></label>
+    <button id="reset">Réinitialiser les réglages</button>
+  </section>
+  <footer>CHRONOS · Une petite pause dans le temps.</footer>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+let analog=false;
+const defaults={accent:'#8b7cff',background:'#10131f',font:'Inter,ui-sans-serif,system-ui,-apple-system,sans-serif',showSeconds:true,format24:true,showDate:true};
+let prefs={...defaults};
+try{prefs={...prefs,...JSON.parse(localStorage.getItem('chronos-prefs')||'{}')}}catch(e){}
+function apply(){
+  document.documentElement.style.setProperty('--accent',prefs.accent);
+  document.documentElement.style.setProperty('--bg',prefs.background);
+  document.documentElement.style.setProperty('--font',prefs.font);
+  const light=['#f2f3f8'].includes(prefs.background);
+  document.documentElement.style.setProperty('--fg',light?'#171a25':'#f4f6ff');
+  document.documentElement.style.setProperty('--panel',light?'#ffffff':'#1b2030');
+  document.documentElement.style.setProperty('--muted',light?'#697083':'#9ba5bd');
+  $('accent').value=prefs.accent;$('background').value=prefs.background;$('font').value=prefs.font;
+  $('showSeconds').checked=prefs.showSeconds;$('format24').checked=prefs.format24;$('showDate').checked=prefs.showDate;
+  $('seconds').classList.toggle('hidden',!prefs.showSeconds);$('date').classList.toggle('hidden',!prefs.showDate);
+  localStorage.setItem('chronos-prefs',JSON.stringify(prefs));
+}
+function update(){
+ const d=new Date(),h=d.getHours(),m=d.getMinutes(),s=d.getSeconds();
+ const hh=prefs.format24?h:(h%12||12);
+ $('time').textContent=String(hh).padStart(2,'0')+':'+String(m).padStart(2,'0');
+ $('seconds').textContent=String(s).padStart(2,'0');
+ $('date').textContent=new Intl.DateTimeFormat('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'}).format(d);
+ $('hourHand').style.transform=`translateX(-50%) rotate(${(h%12)*30+m*.5}deg)`;
+ $('minuteHand').style.transform=`translateX(-50%) rotate(${m*6+s*.1}deg)`;
+ $('secondHand').style.transform=`translateX(-50%) rotate(${s*6}deg)`;
+}
+for(let i=0;i<12;i++){let t=document.createElement('i');t.className='tick';t.style.transform=`translateX(-50%) rotate(${i*30}deg)`;$('ticks').appendChild(t)}
+$('toggleView').onclick=()=>{analog=!analog;$('analogView').classList.toggle('hidden',!analog);$('digitalView').classList.toggle('hidden',analog);$('toggleView').textContent=analog?'Horloge numérique':'Horloge analogique'};
+$('settingsBtn').onclick=()=>$('settings').classList.toggle('open');
+[['accent','accent'],['background','background'],['font','font'],['showSeconds','showSeconds'],['format24','format24'],['showDate','showDate']].forEach(([id,key])=>$(id).addEventListener('input',e=>{prefs[key]=e.target.type==='checkbox'?e.target.checked:e.target.value;apply();update()}));
+$('reset').onclick=()=>{prefs={...defaults};apply();update()};
+apply();update();setInterval(update,250);
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body>
+</html>
